@@ -1,0 +1,57 @@
+﻿# ============================================================
+# SECRETS - never commit real keys
+# ============================================================
+.env
+
+# ============================================================
+# Dependencies
+# ============================================================
+node_modules/
+
+# ============================================================
+# Logs - server and tool output
+# ============================================================
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ============================================================
+# OS artefacts
+# ============================================================
+.DS_Store
+Thumbs.db
+
+# ============================================================
+# USER DATA - NEVER TRACK IN GIT
+# All personal fitness data lives in data/ and must NEVER be
+# committed. Data is protected by snapshots, WAL logs, and
+# atomic writes.
+# ============================================================
+data/
+
+# Root-level personal data files
+*.csv
+!README*.csv
+*.pdf
+workout-plans.json
+_plan-response.json
+
+# Personal profile / context files
+athlete-profile.md
+ai-coaching-context.md
+*-profile.md
+
+# Gym data uploads
+gym-data/
+
+# Backups and legacy personal data
+*.bak
+*.backup
+_legacy_done/
+_legacy/
+_archive/
+
+# Temp / scratch files
+temp_check.html

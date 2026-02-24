@@ -1,0 +1,553 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GYM">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/icon.png">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <title>GYM</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Pull to Refresh Indicator -->
+  <div class="pull-indicator" id="pull-indicator">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 12a9 9 0 11-6.219-8.56"/>
+    </svg>
+  </div>
+  
+  <!-- Tab Navigation -->
+  <div class="tab-nav">
+    <button class="logo-btn" id="open-chat-btn" title="System">
+      <svg class="logo" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Marble frame -->
+        <rect x="2" y="2" width="96" height="96" rx="4" fill="#f5f5f5" stroke="#e0e0e0" stroke-width="2"/>
+        <rect x="8" y="8" width="84" height="84" rx="2" fill="white" stroke="#e8e8e8" stroke-width="1"/>
+        <!-- Gold ring -->
+        <circle cx="50" cy="50" r="32" fill="none" stroke="url(#goldGradient)" stroke-width="6"/>
+        <defs>
+          <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#e5c16e"/>
+            <stop offset="50%" style="stop-color:#d4a847"/>
+            <stop offset="100%" style="stop-color:#b8922e"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </button>
+    <div class="tab-buttons" role="tablist" aria-label="Main tabs">
+      <button class="tab-btn active" data-tab="workout"><span class="tab-icon"></span>Workout</button>
+      <button class="tab-btn" data-tab="focus"><span class="tab-icon circle"></span>Focus</button>
+      <button class="tab-btn" data-tab="progress"><span class="tab-icon"></span>Progress</button>
+    </div>
+    <button class="nav-settings-btn" id="open-settings-nav-btn" type="button" title="Settings" aria-label="Settings">â›­</button>
+  </div>
+
+  <!-- Workout Tab -->
+  <div class="tab-content active" id="workout-tab">
+    <!-- Fixed nav strip: arrows + dots -->
+    <div class="workout-nav-strip">
+      <button class="workout-nav-arrow" id="workout-nav-prev" disabled>â€¹</button>
+      <div class="workout-nav-dots" id="workout-nav-dots"></div>
+      <button class="workout-nav-arrow" id="workout-nav-next">â€º</button>
+    </div>
+
+    <!-- Fixed hero + header (stays in place, updates in-place) -->
+    <div class="workout-card-hero">
+      <div class="workout-card-badge" id="workout-card-badge">NEXT UP</div>
+      <div class="workout-card-day" id="workout-card-day">â€”</div>
+      <div class="workout-card-date" id="workout-card-date"></div>
+    </div>
+
+    <div class="header">
+      <div class="header-top" style="justify-content: flex-end;">
+        <div class="save-indicator" id="save-indicator">Auto-save (draft)</div>
+      </div>
+    
+      <div class="date-time-row">
+        <input type="date" class="date-input" id="workout-date">
+        <input type="time" class="time-input" id="workout-start-time">
+      </div>
+    
+      <div class="day-selector">
+        <button class="day-btn" data-day="Day 1 - Push A">Push A</button>
+        <button class="day-btn" data-day="Day 2 - Pull A">Pull A</button>
+        <button class="day-btn" data-day="Day 3 - Legs A">Legs A</button>
+        <button class="day-btn" data-day="Day 4 - Push B">Push B</button>
+        <button class="day-btn" data-day="Day 5 - Pull B">Pull B</button>
+        <button class="day-btn" data-day="Day 6 - Legs B">Legs B</button>
+        <button class="day-btn custom-btn" data-day="Custom">+ Custom</button>
+      </div>
+    </div>
+
+    <!-- Only this part slides on swipe -->
+    <div class="workout-content-slide" id="workout-content-slide">
+      <div class="workout-progress" id="workout-progress" style="display: none;">
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" id="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-text" id="progress-text">0 / 0 sets</div>
+      </div>
+    
+      <div class="workout-container" id="workout-container">
+        <div class="loading">Loading workout...</div>
+      </div>
+    
+      <button class="save-btn" id="save-btn">Save to Log</button>
+    </div>
+  </div>
+
+  <!-- Progress Tab -->
+  <div class="tab-content" id="progress-tab">
+    <div class="progress-header">
+      <div class="progress-title">Progress</div>
+      <div class="date-range">
+        <button class="all-time-btn" id="all-time-btn" onclick="setAllTimeRange()">All</button>
+        <input type="date" class="date-range-input" id="progress-start">
+        <span style="color: var(--grey-400);">to</span>
+        <input type="date" class="date-range-input" id="progress-end">
+      </div>
+    </div>
+    
+    <div class="progress-container" id="progress-container">
+      <div class="loading">Loading progress data...</div>
+    </div>
+  </div>
+
+  <!-- Focus Tab -->
+  <div class="tab-content" id="focus-tab">
+    <div class="progress-header">
+      <div class="progress-title">Focus</div>
+    </div>
+    
+    <div class="focus-container">
+      <!-- Deep Work Timer -->
+      <div class="timer-card">
+        <div class="timer-project">
+          <input type="text" class="project-input" id="timer-project" placeholder="What are you working on?">
+        </div>
+        
+        <div class="timer-display" id="timer-display">00:00:00</div>
+        
+        <div class="rating-input-group" id="focus-rating" style="display: none;">
+          <button class="rating-btn" data-rating="1">1</button>
+          <button class="rating-btn" data-rating="2">2</button>
+          <button class="rating-btn" data-rating="3">3</button>
+          <button class="rating-btn" data-rating="4">4</button>
+          <button class="rating-btn" data-rating="5">5</button>
+        </div>
+        
+        <div class="timer-controls">
+          <button class="timer-btn start" id="timer-start">Start</button>
+          <button class="timer-btn reset" id="timer-reset" style="display: none;">Reset</button>
+        </div>
+      </div>
+      
+      <!-- Focus Stats -->
+      <div class="focus-stats-grid" id="focus-stats">
+        <div class="focus-stat">
+          <div class="focus-stat-value" id="today-hours">0h</div>
+          <div class="focus-stat-label">Today</div>
+        </div>
+        <div class="focus-stat" style="cursor: pointer;" onclick="showFocusWeekChart()">
+          <div class="focus-stat-value blue" id="week-hours">0h</div>
+          <div class="focus-stat-label">This Week</div>
+        </div>
+        <div class="focus-stat" style="cursor: pointer;" onclick="showFocusAvgChart()">
+          <div class="focus-stat-value" id="avg-focus">-</div>
+          <div class="focus-stat-label">Avg Focus</div>
+        </div>
+      </div>
+      
+      <!-- Sleep Tracking -->
+      <div class="focus-section-title">Sleep Tracking</div>
+      
+      <div class="brain-form" id="sleep-form">
+        <div class="sleep-stats-row" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;">
+          <div style="text-align: center; padding: 12px; background: var(--grey-100); border-radius: 10px; cursor: pointer;" onclick="showSleepDurationChart()">
+            <div id="sleep-avg-duration" style="font-size: 22px; font-weight: 700; color: #c9a227;">-</div>
+            <div style="font-size: 9px; color: var(--grey-800); text-transform: uppercase; letter-spacing: 0.05em;">Avg Hours</div>
+          </div>
+          <div style="text-align: center; padding: 12px; background: var(--grey-100); border-radius: 10px; cursor: pointer;" onclick="showSleepScoreChart()">
+            <div id="sleep-avg-score" style="font-size: 22px; font-weight: 700; color: #22c55e;">-</div>
+            <div style="font-size: 9px; color: var(--grey-800); text-transform: uppercase; letter-spacing: 0.05em;">Avg Score</div>
+          </div>
+          <div style="text-align: center; padding: 12px; background: var(--grey-100); border-radius: 10px;">
+            <div id="sleep-streak" style="font-size: 22px; font-weight: 700; color: #3b82f6;">-</div>
+            <div style="font-size: 9px; color: var(--grey-800); text-transform: uppercase; letter-spacing: 0.05em;">Day Streak</div>
+          </div>
+          <div style="text-align: center; padding: 12px; background: var(--grey-100); border-radius: 10px;">
+            <div id="sleep-recommended" style="font-size: 22px; font-weight: 700; color: #c9a227;">-</div>
+            <div style="font-size: 9px; color: var(--grey-800); text-transform: uppercase; letter-spacing: 0.05em;">Recommended</div>
+          </div>
+        </div>
+        
+        <div class="brain-row">
+          <div style="flex: 1;">
+            <label style="font-size: 10px; color: var(--grey-800); text-transform: uppercase; display: block; margin-bottom: 4px;">Bedtime</label>
+            <input type="time" class="brain-input" id="sleep-bedtime" value="23:00" style="width: 100%;">
+          </div>
+          <div style="flex: 1;">
+            <label style="font-size: 10px; color: var(--grey-800); text-transform: uppercase; display: block; margin-bottom: 4px;">Wake Time</label>
+            <input type="time" class="brain-input" id="sleep-waketime" value="07:00" style="width: 100%;">
+          </div>
+        </div>
+        
+        <button class="log-brain-btn" onclick="logSleep()" style="margin-top: 12px;">Log Sleep</button>
+        
+        <div id="sleep-history" style="margin-top: 16px;"></div>
+      </div>
+      
+      <!-- Recent Sessions -->
+      <div class="focus-section-title">Recent Deep Work</div>
+      <div class="session-list" id="session-list">
+        <div class="loading">No sessions yet</div>
+      </div>
+
+      <!-- Daily Summary -->
+      <div class="focus-section-title">Daily Summary</div>
+      <div class="brain-form" id="daily-summary">
+        <div class="loading">Loading summary...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Chat Modal -->
+  <div class="chat-overlay" id="chat-overlay">
+    <div class="chat-container">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <svg class="chat-header-logo" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="96" height="96" rx="4" fill="#f5f5f5" stroke="#e0e0e0" stroke-width="2"/>
+            <rect x="8" y="8" width="84" height="84" rx="2" fill="white" stroke="#e8e8e8" stroke-width="1"/>
+            <circle cx="50" cy="50" r="32" fill="none" stroke="url(#chatGoldGrad)" stroke-width="6"/>
+            <defs>
+              <linearGradient id="chatGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#e5c16e"/>
+                <stop offset="50%" style="stop-color:#d4a847"/>
+                <stop offset="100%" style="stop-color:#b8922e"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="chat-header-title">System</span>
+        </div>
+        <button class="chat-settings" id="open-settings-btn" type="button">Settings</button>
+        <button class="chat-close" id="close-chat-btn">×</button>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-message assistant">Hey! I'm your AI system. I have access to all your workout logs, nutrition data, and health markers. Ask me anything or tell me what you ate!</div>
+      </div>
+      <div class="chat-input-container">
+        <input type="text" class="chat-input" id="chat-input" placeholder="Ask anything or log food...">
+        <button class="chat-send" id="chat-send">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2.5">
+            <path d="M9 10L4 15L9 20"/>
+            <path d="M4 15H16C18.2091 15 20 13.2091 20 11V4"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settings-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-title">Settings</div>
+
+      <div class="settings-section">
+        <div class="settings-label">Theme</div>
+        <div class="theme-toggle">
+          <button class="theme-btn" data-theme="dark" type="button">Dark</button>
+          <button class="theme-btn" data-theme="light" type="button">Light</button>
+          <button class="theme-btn" data-theme="system" type="button">System</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Your Goals (Optional)</div>
+        <textarea class="modal-input" id="user-goals-input" placeholder="E.g., Gain 10lbs muscle by March, improve bench press to 225lbs..." rows="3" style="resize: vertical; font-family: inherit; margin-bottom: 8px;"></textarea>
+        <button class="modal-btn confirm" type="button" onclick="saveUserGoals()" style="width: 100%;">Save Goals</button>
+        <div class="settings-hint">AI will remember your goals and tailor advice accordingly.</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Preferences (Optional)</div>
+        <textarea class="modal-input" id="user-preferences-input" placeholder="E.g., Prefer morning workouts, dislike cardio, lactose intolerant..." rows="3" style="resize: vertical; font-family: inherit; margin-bottom: 8px;"></textarea>
+        <button class="modal-btn confirm" type="button" onclick="saveUserPreferences()" style="width: 100%;">Save Preferences</button>
+        <div class="settings-hint">Help AI personalize recommendations to your lifestyle.</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Backup</div>
+        <div class="settings-row">
+          <button class="backup-btn" type="button" onclick="downloadBackup()">Download Backup</button>
+        </div>
+        <div class="settings-row" style="margin-top: 12px;">
+          <input class="modal-input" id="restore-backup-file" type="file" accept="application/json">
+          <button class="modal-btn confirm" type="button" onclick="restoreBackupFromFile()" style="width: 100%; margin-top: 10px;">Restore Backup</button>
+        </div>
+        <div class="settings-hint">Restores server CSV data + app local storage.</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Workout Sync</div>
+        <div class="settings-row" style="justify-content: space-between; align-items: center; gap: 12px;">
+          <div class="settings-hint" id="workout-queue-status">Queued workouts: 0 â€¢ Pending backups: 0</div>
+          <button class="modal-btn confirm" id="flush-workout-queue-btn" type="button">Send queued now</button>
+        </div>
+        <div class="settings-hint">If a workout was saved locally but not on the server, use this to force a sync.</div>
+        <div class="settings-row" style="margin-top: 10px; gap: 8px;">
+          <button class="modal-btn" id="debug-local-storage-btn" type="button" style="flex: 1; background: #555;">Debug Storage</button>
+          <button class="modal-btn" id="force-recover-draft-btn" type="button" style="flex: 1; background: #666;">Recover Draft</button>
+        </div>
+        <div class="settings-row" style="margin-top: 8px;">
+          <button class="modal-btn confirm" id="force-sync-to-server-btn" type="button" style="width: 100%;">Force Save Current Workout to Server</button>
+        </div>
+        <div id="debug-local-storage-output" style="display: none; margin-top: 10px; background: #1a1a1a; color: #0f0; font-family: monospace; font-size: 11px; padding: 10px; border-radius: 6px; max-height: 300px; overflow-y: auto; white-space: pre-wrap;"></div>
+      </div>
+
+      <div class="modal-btns">
+        <button class="modal-btn cancel" type="button" onclick="closeSettings()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Exercise Modal -->
+  <div class="modal-overlay" id="add-exercise-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-title">Add Exercise</div>
+      <input type="text" class="modal-input" id="new-exercise-name" placeholder="Exercise name">
+      <input type="text" class="modal-input" id="new-muscle-group" placeholder="Muscle group (e.g., Chest, Back)">
+      <div class="modal-row">
+        <input type="number" class="modal-input" id="new-sets" placeholder="Sets" value="3">
+        <input type="text" class="modal-input" id="new-target-weight" placeholder="Target weight">
+      </div>
+      <div class="modal-row">
+        <input type="text" class="modal-input" id="new-target-reps" placeholder="Target reps">
+        <input type="text" class="modal-input" id="new-notes" placeholder="Notes (optional)">
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn confirm" onclick="addExercise()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div class="modal-overlay" id="history-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-title" id="history-modal-title">Exercise History</div>
+      <div id="history-pr-banner" style="display: none; background: linear-gradient(135deg, #c9a227 0%, #e6c055 100%); color: white; padding: 10px 16px; border-radius: 8px; margin-bottom: 16px; text-align: center;">
+        <span style="font-weight: 700;">Current PR: </span>
+        <span id="history-pr-value"></span>
+      </div>
+      <div class="history-chart-container">
+        <canvas id="history-chart"></canvas>
+      </div>
+      <div class="history-list" id="history-list"></div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeHistoryModal()" style="flex: 1;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sleep Insight Modal -->
+  <div class="modal-overlay" id="sleep-insight-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-title" id="sleep-insight-title">Sleep Insight</div>
+      <div id="sleep-insight-content"></div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeSleepInsight()" style="flex: 1;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PR Summary Modal -->
+  <div class="modal-overlay" id="pr-modal" style="display: none;">
+    <div class="modal">
+      <div class="pr-summary">
+        <div class="pr-summary-title">New Personal Records!</div>
+        <div class="pr-summary-list" id="pr-summary-list"></div>
+        <button class="modal-btn confirm" onclick="closePRModal()" style="width: 100%;">Awesome!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workout Summary Modal -->
+  <div class="modal-overlay" id="workout-summary-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-title">Workout Complete!</div>
+      
+      <div class="workout-summary-stats">
+        <div class="summary-stat">
+          <div class="summary-stat-value" id="summary-exercises">0</div>
+          <div class="summary-stat-label">Exercises</div>
+        </div>
+        <div class="summary-stat">
+          <div class="summary-stat-value" id="summary-sets">0</div>
+          <div class="summary-stat-label">Sets</div>
+        </div>
+        <div class="summary-stat">
+          <div class="summary-stat-value" id="summary-volume">0</div>
+          <div class="summary-stat-label">Total Volume</div>
+        </div>
+        <div class="summary-stat">
+          <div class="summary-stat-value" id="summary-time">0min</div>
+          <div class="summary-stat-label">Duration</div>
+        </div>
+      </div>
+      
+      <div style="margin: 20px 0;">
+        <div style="font-weight: 600; color: var(--grey-300); margin-bottom: 8px;">How hard was this workout?</div>
+        <div class="difficulty-rating">
+          <button class="difficulty-btn" data-rating="1">1 - Easy</button>
+          <button class="difficulty-btn" data-rating="2">2 - Light</button>
+          <button class="difficulty-btn" data-rating="3">3 - Moderate</button>
+          <button class="difficulty-btn" data-rating="4">4 - Hard</button>
+          <button class="difficulty-btn" data-rating="5">5 - Brutal</button>
+        </div>
+      </div>
+      
+      <div style="margin: 20px 0;">
+        <div style="font-weight: 600; color: var(--grey-300); margin-bottom: 8px;">Any notes about today's session?</div>
+        <textarea id="workout-notes" class="modal-input" placeholder="How did you feel? Form notes? Energy level?" style="height: 80px; resize: vertical; background: #2a2a2a; color: #ffffff; border: 1px solid #444;"></textarea>
+      </div>
+      
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="skipWorkoutSummary()">Skip</button>
+        <button class="modal-btn confirm" onclick="saveWorkoutSummary()">Save & Complete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Time Confirmation Modal -->
+  <div class="modal-overlay" id="start-time-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-title">Set Workout Start Time</div>
+      <div style="margin: 16px 0; color: var(--grey-300);">
+        Please set your workout start time before logging exercises.
+      </div>
+      <div style="margin: 20px 0;">
+        <input type="time" class="modal-input" id="confirm-start-time" style="text-align: center; font-size: 18px; padding: 16px;">
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeStartTimeModal()">Cancel</button>
+        <button class="modal-btn confirm" onclick="confirmStartTime()">Start Workout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Time Confirmation Modal -->
+  <div class="modal-overlay" id="end-time-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-title">Workout Finished</div>
+      <div style="margin: 16px 0; color: var(--grey-300);">
+        What time did you finish your workout?
+      </div>
+      <div style="margin: 20px 0;">
+        <input type="time" class="modal-input" id="confirm-end-time" style="text-align: center; font-size: 18px; padding: 16px;">
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeEndTimeModal()">Cancel</button>
+        <button class="modal-btn confirm" onclick="confirmEndTime()">Finish Workout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Workout Modal -->
+  <div class="modal-overlay" id="custom-workout-modal" style="display: none;">
+    <div class="modal" style="max-width: 400px;">
+      <div class="modal-title">Create Custom Workout</div>
+      <div style="margin: 16px 0; color: var(--grey-300);">
+        Name your custom workout session
+      </div>
+      <div style="margin: 20px 0;">
+        <input type="text" class="modal-input" id="custom-workout-name" placeholder="e.g., Arms Day, Cardio, Full Body..." style="background: #2a2a2a; color: #fff; border: 1px solid #444;">
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label style="color: var(--grey-300); font-size: 13px; display: block; margin-bottom: 8px;">Starting Exercises (optional - add more later)</label>
+        <textarea class="modal-input" id="custom-workout-exercises" placeholder="Enter exercises, one per line:&#10;Dumbbell Press&#10;Cable Flyes&#10;Push-ups" style="height: 100px; resize: vertical; background: #2a2a2a; color: #fff; border: 1px solid #444;"></textarea>
+      </div>
+      <div class="modal-btns">
+        <button class="modal-btn cancel" onclick="closeCustomWorkoutModal()">Cancel</button>
+        <button class="modal-btn confirm" onclick="createCustomWorkout()">Create Workout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PR Detail Modal -->
+  <div class="pr-detail-modal" id="pr-detail-modal">
+    <div class="pr-detail-content">
+      <div class="pr-detail-header">
+        <div>
+          <div class="pr-detail-title" id="pr-detail-title">Exercise Name</div>
+          <div class="pr-detail-subtitle" id="pr-detail-subtitle">All-time records</div>
+        </div>
+        <button class="pr-detail-close" onclick="closePRDetail()">×</button>
+      </div>
+      
+      <div class="pr-detail-stats">
+        <div class="pr-stat">
+          <div class="pr-stat-value" id="pr-stat-weight">0kg</div>
+          <div class="pr-stat-label">Best Weight</div>
+        </div>
+        <div class="pr-stat">
+          <div class="pr-stat-value" id="pr-stat-reps">0</div>
+          <div class="pr-stat-label">Max Reps</div>
+        </div>
+        <div class="pr-stat">
+          <div class="pr-stat-value" id="pr-stat-volume">0</div>
+          <div class="pr-stat-label">Best Volume</div>
+        </div>
+      </div>
+      
+      <div class="pr-detail-chart">
+        <canvas id="pr-detail-chart"></canvas>
+      </div>
+      
+      <div class="pr-sort-bar">
+        <button class="pr-sort-btn active" data-sort="date">Latest</button>
+        <button class="pr-sort-btn" data-sort="weight">Heaviest</button>
+        <button class="pr-sort-btn" data-sort="reps">Most Reps</button>
+        <button class="pr-sort-btn" data-sort="volume">Volume</button>
+        <button class="pr-sort-btn" data-sort="e1rm">Est. 1RM</button>
+      </div>
+      
+      <div class="pr-detail-list" id="pr-detail-list">
+        <!-- Records will be populated here -->
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+
+
+  <!-- Chart Modal -->
+  <div id="chart-modal" class="chart-modal">
+    <div class="chart-modal-content">
+      <div class="chart-modal-header">
+        <div>
+          <div id="chart-modal-title" class="chart-modal-title">Weight</div>
+          <div id="chart-modal-subtitle" class="chart-modal-subtitle">Last 30 days</div>
+        </div>
+        <button class="chart-modal-close" onclick="closeChartModal()">&times;</button>
+      </div>
+      <div class="chart-modal-chart">
+        <canvas id="modal-chart"></canvas>
+      </div>
+      <div id="chart-modal-stats" class="chart-modal-stats"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
+
